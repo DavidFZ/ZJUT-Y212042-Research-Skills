@@ -1,4 +1,0 @@
-interface:
-  display_name: "Paper Deep Reading"
-  short_description: "Deep-read latent reasoning and multimodal AI papers into structured Chinese notes."
-  default_prompt: "精读这篇论文，做批判性分析，按当前项目结构整理中文笔记；如果是 latent/native modality reasoning 论文，重点检查 latent/native state 的因果证据、捷径风险和实验支撑。"
