@@ -1,0 +1,25 @@
+## 2026-05-06 22:15:00 +0800
+
+Source: DingTalk
+Type: idea
+Tags: #inbox #idea #robotics #force
+
+Content:
+
+Project-Alpha 的 force residual 可能学到的是 teleop delay 的补偿，而不是真正的接触策略本身。
+
+AI note:
+
+这个想法可能和 demonstration quality、teleoperation latency、force-aware imitation learning 有关。后续可以整理到 Project-Alpha 或 Project-Beta。
+
+Related projects:
+
+- Project-Alpha
+- Project-Beta
+
+Next actions:
+
+- [ ] 在 Project-Alpha MOC 中检查是否已有 teleop quality 相关问题
+- [ ] 设计一个对比实验：高质量 teleop vs 低质量 teleop 的 force residual 差异
+
+---
