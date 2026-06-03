@@ -1,0 +1,29 @@
+# Paper Reading Agent Workflow
+
+## Paper Deep Reading
+
+When using the `paper-deep-reading` skill in a paper-reading repository:
+
+1. Resolve the paper source from the user's input: local PDF, URL, DOI, title, arXiv page, publisher page, project page, or GitHub repository.
+2. Search existing local materials before creating a new note:
+   - `notes/`
+   - `papers/`
+   - `literature/`
+   - `README.md` or other index files
+3. Create or update one Chinese note in the topic-appropriate directory. Prefer existing directories such as `notes/latent_reasoning/`; otherwise choose a focused path like `notes/multimodal_reasoning/`, `notes/video_understanding/`, or `notes/general_ai/`.
+4. Verify the note follows the structure embedded in `skills/paper-deep-reading/SKILL.md` and includes:
+   - `整体概要`
+   - `毒舌评论`
+   - `论文按序解读`
+   - `图表说明`
+   - `不足与改进`
+5. For latent reasoning, native modality reasoning, visual reasoning, and video understanding papers, explicitly check:
+   - whether hidden/latent/native states have causal evidence
+   - whether the method resists language or answer-prior shortcuts
+   - whether benchmark gains could come from prompt format, data leakage, weak baselines, evaluator bias, or post-hoc framing
+   - whether temporal/spatial grounding is actually tested
+6. Update local repository indexes only when the repo already has an index and the new note should be discoverable from it.
+7. Do not create or require `references/note-schema.md`; the schema lives in the skill file.
+8. Do not automatically commit, push, or sync to GitHub. Only run Git staging, commit, or push commands when the user explicitly asks.
+
+If metadata is uncertain, mark it as `Unknown` or `TBD` rather than guessing.

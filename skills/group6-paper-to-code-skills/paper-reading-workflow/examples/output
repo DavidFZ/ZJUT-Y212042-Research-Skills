@@ -1,0 +1,98 @@
+# 【ICLR Workshop 2026】LanteRn: Latent Visual Structured Reasoning
+
+## 整体概要
+
+### 论文信息
+
+- **Title**: LanteRn: Latent Visual Structured Reasoning
+- **Authors**: Andre G. Viveiros, Nuno Goncalves, Matthias Lindemann, Andre F. T. Martins
+- **Venue / Year**: ICLR 2026 Workshop on Multimodal Intelligence; arXiv v1, 2026-03-26
+- **Paper**: https://arxiv.org/abs/2603.25629
+- **Code**: https://github.com/GuilhermeViveiros/LantErn
+- **Datasets**: Visual-CoT / VisCoT-derived synthetic SFT data, VIRL-39k for RL, evaluation on VisCoT subset, V*, BLINK subset
+- **Local PDF**: TBD
+- **Scope / Subfield**: Latent Reasoning, Native Modality Reasoning, Multimodal Reasoning, Visual Reasoning
+- **Tags**: Latent Visual Reasoning, Continuous Thought, Multimodal LLM, Visual CoT, GRPO, Visual Grounding
+- **Reading Status**: DONE
+
+### 一句话总结
+
+LanteRn 让 Qwen2.5-VL 在文字推理链中插入连续 latent visual thought blocks：SFT 阶段用 ROI/bbox 对应的视觉 encoder 特征监督 latent hidden states，RL 阶段用 GRPO 和最终答案奖励让这些 latent states 从“复刻视觉特征”转向“服务任务答案”。
+
+### 核心问题
+
+当前 LMM 的视觉推理大多还是把图像编码一次，再主要依靠文字 CoT 推理。这样会把细粒度视觉关系压缩成低带宽语言描述，在空间关系、目标定位和局部细节任务上容易丢信息。
+
+### 核心做法
+
+论文把推理轨迹建模为离散文本 token 和连续 latent vector 的混合序列。模型输出 `<|lvr_start|>` 后进入 latent mode，在固定步数内绕过 LM head，直接把 transformer hidden states 作为 latent visual thought；随后回到 text mode 继续生成推理或答案。训练分为视觉特征对齐的 SFT 和最终答案驱动的 RL。
+
+### 主要结论
+
+SFT 能让模型学会一个可用的 latent interface，但收益和强文本结构基线接近；RL 后的 LanteRn-RL-8 在 VisCoT、V*、BLINK 等任务上更稳定地超过 Qwen2.5-VL-3B 和 NTP-RL。更可靠的结论是：视觉特征监督可以初始化 latent visual interface，但要让 latent states 对答案真正有用，还需要 outcome-driven training。
+
+### 适合记住的点
+
+- 关键设计是 interleaved：文本和 latent visual blocks 在推理链中交替出现。
+- SFT 的 latent target 来自 ROI 对应的 vision encoder features，bbox 只在训练时用于抽取 target。
+- LanteRn-NTP 是重要控制组，用来区分“多了结构化推理格式”和“真的用了连续 latent representation”。
+- RL 阶段的 latent state replay 用来稳定连续 latent 轨迹下的 policy update。
+
+## 毒舌评论
+
+LanteRn 的方向很对：它没有假装语言 CoT 能完整保存视觉细节；但它也没有完全证明 latent visual thoughts 已经成了可靠推理变量。SFT 结果里文字 NTP 基线相当强，说明“视觉 hidden state 对齐”本身不自动等于视觉推理。真正把故事撑起来的是 RL 后的提升，但论文仍缺少 latent perturbation、swap、bottleneck 和更强 same-scale 对照。
+
+## 论文按序解读
+
+### 1. Introduction / 引言
+
+作者指出现有 LMM 多数是在“thinking about images”：图像被编码后，后续推理主要在语言空间展开。对感知密集任务来说，这种语言瓶颈会损失空间关系、局部属性和多对象关系。LanteRn 的方案是不生成像素图，也不依赖外部工具，而是在模型内部生成 compact latent visual representations。
+
+### 2. Background / Related Work / 背景与相关工作
+
+论文把相关工作放在 text/tool-based visual reasoning 和 latent visual reasoning 两条线上。它和 LVR、Mirage 等工作的共同点是想把部分推理留在连续视觉表示中；区别是 LanteRn 强调 interleaved reasoning，而不是只在答案前附加 latent representations。
+
+### 3. Method / 方法
+
+LanteRn 使用三个控制 token：`<|lvr_start|>`、`<|lvr_sep|>`、`<|lvr_end|>`。进入 latent mode 后，模型在固定 `K` 步内输出 final transformer layer 的 hidden states，作为后续文本生成可 attend 的 latent visual thoughts。
+
+SFT 阶段用 Visual-CoT 派生数据构造 pre-visual thought、ROI bbox、post-visual thought。bbox 不暴露给模型，只用于从冻结 vision encoder 中抽取区域特征，并用 MSE 对齐 latent hidden states；文本部分使用 CE。RL 阶段使用 GRPO，只在离散文本 token 上计算 policy ratio，把 latent states 当作条件上下文，并用 latent state replay 稳定训练。
+
+### 4. Experiments / 实验
+
+实验比较 Qwen2.5-VL-3B、LanteRn-NTP 和不同 latent block size 的 LanteRn。SFT 结果说明 latent interface 有帮助，但并非全面压过文字基线；RL 后的 LanteRn-RL-8 在多个视觉推理 benchmark 上更稳。论文还展示了不同 `K` 的影响，说明 latent block 并不是越长越好。
+
+### 5. Analysis / Ablation / Discussion / 分析与消融
+
+最关键的分析点是 NTP 控制组和 RL 前后对比。NTP 控制了额外推理格式和 special tokens 的收益；RL 对比说明纯视觉特征模仿不一定等于任务有效性。仍然缺失的是更强因果分析，例如扰动 latent states 是否显著改变答案、交换不同样本的 latent 是否破坏推理。
+
+### 6. Conclusion / 结论
+
+论文给出了一个 interleaved latent visual reasoning 原型：先用视觉特征对齐建立 latent interface，再用 RL 把 latent states 推向任务目标。它的价值在于机制设计和训练路线，而不是已经完全证明了 latent visual reasoning 的因果性。
+
+## 图表说明
+
+- Figure 1: 展示文本 token 与 latent visual thought blocks 交替出现的推理流程，支撑 interleaved reasoning 的核心设定。
+- Table 1: SFT 阶段结果，用来比较 LanteRn、Qwen2.5-VL-3B 和 NTP 基线，说明 latent alignment 的收益有限且不稳定。
+- Table 2: RL 阶段结果，支撑 outcome-driven training 比单纯视觉特征对齐更能提升最终任务表现。
+- Ablation on `K`: 说明 latent block length 是重要超参数，更多 latent steps 不必然带来更好结果。
+
+## 不足与改进
+
+### 主要不足
+
+缺少直接的 causal perturbation 证据，难以判断 latent states 是否是答案所依赖的样本特异视觉中介。SFT 的视觉特征对齐目标也可能只让 hidden states 接近 ROI embedding，而不是学会真正的视觉推理操作。
+
+### 可以改进的实验或方法
+
+加入 latent zeroing、Gaussian noise、sample swap、step swap、text-only、no-image、frame/region removal 等控制实验；增加同规模强文本 CoT 和工具增强基线；在 RL reward 中加入更明确的 grounding 或 temporal/spatial evidence reward。
+
+### 对我后续研究的启发
+
+Video-native latent reasoning 可以借鉴 LanteRn 的 interleaved interface，但要把 ROI visual features 扩展成 temporal span、key-frame、object trajectory 或 event-level video features，并从第一天就设计 shortcut 和 causal checks。
+
+### 后续要追的问题
+
+- latent states 是否能在不同问题之间表现出样本特异性？
+- latent replay 是否会限制 latent policy 的真正更新？
+- 如果把图像任务换成长视频时序任务，latent block 应该表示局部区域、时间片、事件，还是 memory state？

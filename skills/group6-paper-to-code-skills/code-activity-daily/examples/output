@@ -1,0 +1,15 @@
+2026-06-01 代码活动总结
+昨天主要在 fo-ar-impl 项目上密集开发，涉及 3 个分支共 25 次提交（Gitee），GitHub 同步仓库 1 次提交。
+核心工作在 fo-ar-impl：
+feature/apriltag-global-grasp（8 次提交） 完成了 AprilTag 重抓取保护（regrasp guard）功能的完整迭代：
+从零实现 FoAR 评估流程中的 AprilTag regrasp guard，修复相机内参、恢复完整点云
+调整 dry-run 保护行为，延迟到真实执行时才启用
+修复 eval JSON 中 record_video_dir 传递，串行化 Duco SDK 和相机访问，消除 gripper 重试刷屏
+最终启用了真实机器人执行并调优抓取参数，禁用了 J6 残差门控
+integration/foar-main-candidate（16 次提交） 围绕 FoAR 评估录制和训练流程打了一整套补丁：
+录播系统：修复 rollback 录制、JSON eval 默认配置、gripper 控制、rotation 格式处理，添加 lock_rotation 标志
+训练管线：新增 wipe-v2 数据集统计和评估配置，添加投影裁剪非空检查和非有限 loss 保护，修复 Sparse3DEncoder 零 token 边界问题
+工具链：新增 camera_frame_constants 计算脚本，Ctrl-C 中断时提示保存，尊重 extra_args 传递
+feat/action-candidate-sampling（1 次提交） 修复了 FoAR 数据集导出的布局问题
+GitHub DavidFZ/foar-impl：在 feat/recovery-decision-branch 上添加了 recovery branch latent energy 的骨架代码。
+整体来看，昨天主要围绕 FoAR 机器人的真实执行评估流程做密集修复和功能完善，重点是把 AprilTag 视觉引导的抓取保护从概念推进到可跑真实硬件的状态，同时修了大量录播和训练管线里的细节问题。
